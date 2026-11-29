@@ -36,6 +36,8 @@
   .speed button small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
   .speed button.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .pick { margin-top: 10px; }
+  .pick button { flex: 1; justify-content: center; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   button, .btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
   .primary { background: var(--accent); color: white; }
@@ -132,7 +134,8 @@ function Header({ health }) {
 }
 
 function Uploader({ image, setImage, onError }) {
-  const input = useRef();
+  const input = useRef();   // gallery / file picker
+  const camera = useRef();  // camera only (phones)
   const [over, setOver] = useState(false);
   const take = async (file) => {
     if (!file || !file.type.startsWith('image/')) return onError('Please choose an image file.');
@@ -143,14 +146,22 @@ function Uploader({ image, setImage, onError }) {
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, []);
-  return html`<div class=${'drop' + (over ? ' over' : '')}
+  const pick = (e) => { take(e.target.files[0]); e.target.value = ''; };
+  return html`<${React.Fragment}>
+    <div class=${'drop' + (over ? ' over' : '')}
       onClick=${() => input.current.click()}
       onDragOver=${(e) => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)}
       onDrop=${(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}>
-    ${image ? html`<img src=${image} alt="Uploaded poster" />`
-      : html`<div class="hint"><b>Drop a poster here</b>or click to upload / take a photo · Ctrl+V to paste a screenshot</div>`}
-    <input ref=${input} type="file" accept="image/*" capture="environment" hidden onChange=${(e) => take(e.target.files[0])} />
-  </div>`;
+      ${image ? html`<img src=${image} alt="Uploaded poster" />`
+        : html`<div class="hint"><b>Drop a poster here</b>or tap to choose a photo · Ctrl+V to paste a screenshot</div>`}
+    </div>
+    <input ref=${input} type="file" accept="image/*" hidden onChange=${pick} />
+    <input ref=${camera} type="file" accept="image/*" capture="environment" hidden onChange=${pick} />
+    <div class="row pick">
+      <button class="ghost" onClick=${() => camera.current.click()}>📷 Take photo</button>
+      <button class="ghost" onClick=${() => input.current.click()}>🖼 Choose from gallery</button>
+    </div>
+  </${React.Fragment}>`;
 }
 
 function Review({ result, onChange }) {
