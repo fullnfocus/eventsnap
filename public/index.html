@@ -100,10 +100,26 @@ function loadImage(file) {
   });
 }
 
+const getCode = () => { try { return localStorage.getItem('eventsnap-code') || ''; } catch { return ''; } };
+const saveCode = (c) => { try { localStorage.setItem('eventsnap-code', c); } catch {} };
+
 async function api(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-code': getCode() }, body: JSON.stringify(body) });
+  if (r.status === 401) { saveCode(''); window.dispatchEvent(new Event('eventsnap-locked')); }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
   return r;
+}
+
+function AccessGate({ onUnlock }) {
+  const [code, setCode] = useState('');
+  return html`<div class="card" style=${{ maxWidth: 420, margin: '40px auto' }}>
+    <h2>Access code</h2>
+    <p style=${{ color: 'var(--muted)', fontSize: 14 }}>This EventSnap demo is private. Enter the access code from the team.</p>
+    <form onSubmit=${(e) => { e.preventDefault(); saveCode(code.trim()); onUnlock(); }}>
+      <label class="f">Code<input type="password" value=${code} onChange=${(e) => setCode(e.target.value)} autoFocus /></label>
+      <button class="primary" style=${{ marginTop: 12 }} disabled=${!code.trim()}>Continue</button>
+    </form>
+  </div>`;
 }
 
 function Header({ health }) {
@@ -212,7 +228,9 @@ function App() {
   const setThinking = (v) => { setThinkingState(v); try { localStorage.setItem('eventsnap-speed', v); } catch {} };
   useEffect(() => { if (!thinking && health?.geminiThinking) setThinkingState(SPEEDS.some((x) => x.id === health.geminiThinking) ? health.geminiThinking : 'low'); }, [health]);
   const [error, setError] = useState(null);
+  const [unlocked, setUnlocked] = useState(() => Boolean(getCode()));
   useEffect(() => { fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => {}); }, []);
+  useEffect(() => { const lock = () => setUnlocked(false); window.addEventListener('eventsnap-locked', lock); return () => window.removeEventListener('eventsnap-locked', lock); }, []);
   useEffect(() => { setResult(null); setError(null); }, [image]);
 
   const extract = async () => {
@@ -222,6 +240,7 @@ function App() {
     finally { setLoading(false); }
   };
 
+  if (health?.locked && !unlocked) return html`<${React.Fragment}><${Header} health=${health} /><${AccessGate} onUnlock=${() => { setUnlocked(true); setError(null); }} /></${React.Fragment}>`;
   return html`<${React.Fragment}>
     <${Header} health=${health} />
     <main>

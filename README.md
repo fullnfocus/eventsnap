@@ -45,6 +45,14 @@ npm test                    # unit tests (no keys needed)
 The front end is a single React page (`public/index.html`, loaded via CDN, no build step). The server is plain
 Node.js with no framework (`server.js`).
 
+## Deploy online (Render, free)
+
+1. On [render.com](https://render.com), sign in with GitHub → **New → Web Service** → pick this repository.
+2. Runtime **Node**, build command `npm install`, start command `npm start`, instance type **Free**.
+3. Environment variables: `OCR_SPACE_API_KEY`, `GEMINI_API_KEY`, `GEMINI_THINKING=minimal`, and `APP_ACCESS_CODE`
+   (any code you choose — the app then asks for it, so strangers can't use your API quota).
+4. Deploy. Free services sleep after 15 minutes without traffic; the first request afterwards takes up to a minute.
+
 ## Evaluation
 
 1. Put poster images in `data/posters/` (JPG or PNG; export iPhone HEIC photos as JPG).
